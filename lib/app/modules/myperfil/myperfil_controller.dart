@@ -1,6 +1,8 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../data/models/user_model.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/cliente_repository.dart';
@@ -43,11 +45,21 @@ class MyPerfilController extends GetxController {
     isLoading.value = true;
     final data = await _clienteRepository.getMyProfile();
     if (data != null) {
-      user.value = data;
-      nombresController.text = data.nombres;
-      apellidosController.text = data.apellidos;
-      telefonoController.text = data.telefono;
-      emailController.text = data.email;
+      final userId = data.id.toString();
+      final publicUrl = Supabase.instance.client.storage
+          .from('perfiles')
+          .getPublicUrl('user_$userId.jpg');
+
+      final json = data.toJson();
+      if (json['foto'] == null || !json['foto'].toString().startsWith('http')) {
+        json['foto'] = '$publicUrl?t=${DateTime.now().millisecondsSinceEpoch}';
+      }
+      user.value = UserModel.fromJson(json);
+
+      nombresController.text = user.value!.nombres;
+      apellidosController.text = user.value!.apellidos;
+      telefonoController.text = user.value!.telefono;
+      emailController.text = user.value!.email;
     }
     isLoading.value = false;
   }
@@ -65,7 +77,7 @@ class MyPerfilController extends GetxController {
     return res['message']?.toString() ?? fallback;
   }
 
-  /// Seleccionar foto de galería y subirla a POST /api/my-profile/photo
+  /// Seleccionar foto de galería y subirla a Supabase Storage
   Future pickAndUploadPhoto() async {
     final picker = ImagePicker();
     final picked = await picker.pickImage(
@@ -77,29 +89,54 @@ class MyPerfilController extends GetxController {
     if (picked == null) return;
 
     isUploadingPhoto.value = true;
-    final res = await _clienteRepository.uploadProfilePhoto(picked.path);
-    isUploadingPhoto.value = false;
+    try {
+      final userId = user.value?.id.toString() ?? 'default';
+      final path = 'user_$userId.jpg';
+      final file = File(picked.path);
 
-    if (res is Map && res['success'] == true) {
-      await fetchProfile();
+      // 1. Subir archivo al bucket público 'perfiles' en Supabase Storage
+      await Supabase.instance.client.storage
+          .from('perfiles')
+          .upload(
+            path,
+            file,
+            fileOptions: const FileOptions(
+              upsert: true,
+              contentType: 'image/jpeg',
+            ),
+          );
+
+      // 2. Obtener URL pública y añadir timestamp para refrescar caché del avatar
+      final basePublicUrl = Supabase.instance.client.storage
+          .from('perfiles')
+          .getPublicUrl(path);
+      final downloadUrl =
+          '$basePublicUrl?t=${DateTime.now().millisecondsSinceEpoch}';
+
+      // 3. Actualizar la vista inmediatamente con la nueva foto en la nube
+      if (user.value != null) {
+        final updatedJson = user.value!.toJson();
+        updatedJson['foto'] = downloadUrl;
+        user.value = UserModel.fromJson(updatedJson);
+      }
+
       Get.snackbar(
-        'Foto actualizada',
-        res['message']?.toString() ??
-            'Tu foto de perfil se guardó correctamente.',
+        'Foto actualizada en la nube',
+        'Tu foto de perfil se subió correctamente a Supabase Storage.',
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: Colors.green.shade700,
         colorText: Colors.white,
       );
-    } else {
+    } catch (e) {
       Get.snackbar(
         'Error al subir foto',
-        res is Map
-            ? _extractErrorMessage(res, 'No se pudo subir la imagen.')
-            : 'No se pudo subir la imagen.',
+        'No se pudo subir la imagen a Supabase: $e',
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: Colors.red.shade600,
         colorText: Colors.white,
       );
+    } finally {
+      isUploadingPhoto.value = false;
     }
   }
 

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "366171273354",
+    "project_id": "reservas-consultoria",
+    "storage_bucket": "reservas-consultoria.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:366171273354:android:f174b241c93e91ec595573",
+        "android_client_info": {
+          "package_name": "com.example.reservas_proyecto"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB8AkSg17k6-yRccxxZb0pzFlevIiaIfjs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

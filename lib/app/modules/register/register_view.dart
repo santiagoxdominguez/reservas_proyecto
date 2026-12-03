@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../utils/validators.dart';
 import 'register_controller.dart';
 
 class RegisterView extends GetView<RegisterController> {
@@ -72,6 +73,8 @@ class RegisterView extends GetView<RegisterController> {
                     obscureText: controller.obscurePassword.value,
                     decoration: InputDecoration(
                       labelText: 'Contraseña',
+                      helperText: Validators.passwordHint,
+                      helperMaxLines: 2,
                       prefixIcon: const Icon(Icons.lock_outline),
                       border: const OutlineInputBorder(),
                       suffixIcon: IconButton(
@@ -83,8 +86,7 @@ class RegisterView extends GetView<RegisterController> {
                         onPressed: controller.togglePasswordVisibility,
                       ),
                     ),
-                    validator: (v) =>
-                        (v == null || v.length < 6) ? 'Mínimo 6 caracteres' : null,
+                    validator: Validators.password,
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -97,9 +99,10 @@ class RegisterView extends GetView<RegisterController> {
                       prefixIcon: Icon(Icons.lock_outline),
                       border: OutlineInputBorder(),
                     ),
-                    validator: (v) => v != controller.passwordController.text
-                        ? 'Las contraseñas no coinciden'
-                        : null,
+                    validator: (v) => Validators.confirmPassword(
+                      v,
+                      controller.passwordController.text,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 24),
