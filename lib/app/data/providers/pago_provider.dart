@@ -24,8 +24,8 @@ class PagoProvider {
         headers: _headers(token: token),
         body: jsonEncode({
           'consultant_id': consultantId,
-          'reservation_date': reservationDate,
-          'slots': slots,
+          'date': reservationDate,
+          'hours': slots,
         }),
       );
 

@@ -1,5 +1,4 @@
 import '../../services/storage_service.dart';
-import '../models/pago_model.dart';
 import '../providers/pago_provider.dart';
 
 class PagoRepository {
@@ -8,13 +7,18 @@ class PagoRepository {
 
   PagoRepository(this._pagoProvider, this._storageService);
 
-  Future<PayPalOrderModel?> createOrder({
+  Future<dynamic> createOrder({
     required int consultantId,
     required String reservationDate,
-    required List slots,
+    required List<dynamic> slots,
   }) async {
     final token = await _storageService.getToken();
-    if (token == null || token.isEmpty) return null;
+    if (token == null || token.isEmpty) {
+      return {
+        'success': false,
+        'message': 'Sesión expirada. Inicia sesión nuevamente.',
+      };
+    }
 
     final raw = await _pagoProvider.createOrder(
       token: token,
@@ -23,22 +27,23 @@ class PagoRepository {
       slots: slots,
     );
 
-    if (raw is Map && raw['success'] == true && raw['data'] is Map) {
-      return PayPalOrderModel.fromJson(
-        Map<String, dynamic>.from(raw['data']),
-      );
+    if (raw is Map<String, dynamic>) {
+      return raw;
     }
-    return null;
+    return {
+      'success': false,
+      'message': 'No se pudo iniciar el pago con PayPal',
+    };
   }
 
-  Future captureOrder(String paypalOrderId) async {
+  Future<dynamic> captureOrder(String paypalOrderId) async {
     final raw = await _pagoProvider.captureOrder(paypalOrderId: paypalOrderId);
     return raw is Map
         ? Map<String, dynamic>.from(raw)
         : {'success': false, 'message': 'Error al confirmar el pago'};
   }
 
-  Future cancelOrder(String paypalOrderId) async {
+  Future<dynamic> cancelOrder(String paypalOrderId) async {
     final raw = await _pagoProvider.cancelOrder(paypalOrderId: paypalOrderId);
     return raw is Map
         ? Map<String, dynamic>.from(raw)

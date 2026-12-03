@@ -1,0 +1,257 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import '../../data/models/user_model.dart';
+import '../../data/repositories/auth_repository.dart';
+import '../../data/repositories/cliente_repository.dart';
+import '../../routes/app_routes.dart';
+
+class MyPerfilController extends GetxController {
+  final ClienteRepository _clienteRepository;
+  final AuthRepository _authRepository;
+
+  MyPerfilController(this._clienteRepository, this._authRepository);
+
+  final user = Rxn<UserModel>();
+  final isLoading = true.obs;
+  final isSavingProfile = false.obs;
+  final isChangingPassword = false.obs;
+
+  final profileFormKey = GlobalKey<FormState>();
+  final nombresController = TextEditingController();
+  final apellidosController = TextEditingController();
+  final telefonoController = TextEditingController();
+  final emailController = TextEditingController();
+
+  @override
+  void onInit() {
+    super.onInit();
+    fetchProfile();
+  }
+
+  @override
+  void onClose() {
+    nombresController.dispose();
+    apellidosController.dispose();
+    telefonoController.dispose();
+    emailController.dispose();
+    super.onClose();
+  }
+
+  Future<void> fetchProfile() async {
+    isLoading.value = true;
+    final data = await _clienteRepository.getMyProfile();
+    if (data != null) {
+      user.value = data;
+      nombresController.text = data.nombres;
+      apellidosController.text = data.apellidos;
+      telefonoController.text = data.telefono;
+      emailController.text = data.email;
+    }
+    isLoading.value = false;
+  }
+
+  String _extractErrorMessage(Map res, String fallback) {
+    if (res['errors'] is Map) {
+      final errors = res['errors'] as Map;
+      if (errors.isNotEmpty) {
+        final first = errors.values.first;
+        if (first is List && first.isNotEmpty) {
+          return first.first.toString();
+        }
+      }
+    }
+    return res['message']?.toString() ?? fallback;
+  }
+
+  /// PUT /api/my-profile
+  Future<void> saveProfile() async {
+    if (!(profileFormKey.currentState?.validate() ?? false)) return;
+
+    isSavingProfile.value = true;
+    final res = await _clienteRepository.updateMyProfile(
+      nombres: nombresController.text.trim(),
+      apellidos: apellidosController.text.trim(),
+      telefono: telefonoController.text.trim(),
+      email: emailController.text.trim(),
+    );
+    isSavingProfile.value = false;
+
+    if (res['success'] == true) {
+      await fetchProfile();
+      Get.snackbar(
+        'Perfil actualizado',
+        res['message']?.toString() ?? 'Tus datos se guardaron correctamente.',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: Colors.green.shade700,
+        colorText: Colors.white,
+      );
+    } else {
+      Get.snackbar(
+        'Error al actualizar',
+        _extractErrorMessage(res, 'No se pudo actualizar el perfil.'),
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: Colors.red.shade600,
+        colorText: Colors.white,
+      );
+    }
+  }
+
+  /// Diálogo para PUT /api/change-password
+  Future<void> openChangePasswordDialog() async {
+    final formKey = GlobalKey<FormState>();
+    final currentPassCtrl = TextEditingController();
+    final newPassCtrl = TextEditingController();
+    final confirmPassCtrl = TextEditingController();
+    final obscureCurrent = true.obs;
+    final obscureNew = true.obs;
+
+    await Get.dialog(
+      AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text('Cambiar contraseña'),
+        content: SingleChildScrollView(
+          child: Form(
+            key: formKey,
+            child: Obx(
+              () => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    controller: currentPassCtrl,
+                    obscureText: obscureCurrent.value,
+                    decoration: InputDecoration(
+                      labelText: 'Contraseña actual',
+                      prefixIcon: const Icon(Icons.lock_outline),
+                      suffixIcon: IconButton(
+                        icon: Icon(obscureCurrent.value
+                            ? Icons.visibility_off
+                            : Icons.visibility),
+                        onPressed: () =>
+                            obscureCurrent.value = !obscureCurrent.value,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    validator: (v) => (v == null || v.isEmpty)
+                        ? 'Ingresa tu contraseña actual'
+                        : null,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: newPassCtrl,
+                    obscureText: obscureNew.value,
+                    decoration: InputDecoration(
+                      labelText: 'Nueva contraseña',
+                      prefixIcon: const Icon(Icons.vpn_key_outlined),
+                      suffixIcon: IconButton(
+                        icon: Icon(obscureNew.value
+                            ? Icons.visibility_off
+                            : Icons.visibility),
+                        onPressed: () => obscureNew.value = !obscureNew.value,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    validator: (v) {
+                      if (v == null || v.length < 6) {
+                        return 'Mínimo 6 caracteres';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: confirmPassCtrl,
+                    obscureText: obscureNew.value,
+                    decoration: InputDecoration(
+                      labelText: 'Confirmar nueva contraseña',
+                      prefixIcon: const Icon(Icons.check_circle_outline),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    validator: (v) {
+                      if (v != newPassCtrl.text) {
+                        return 'Las contraseñas no coinciden';
+                      }
+                      return null;
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(),
+            child: const Text('Cancelar'),
+          ),
+          Obx(
+            () => ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.indigo,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: isChangingPassword.value
+                  ? null
+                  : () async {
+                      if (!(formKey.currentState?.validate() ?? false)) return;
+
+                      isChangingPassword.value = true;
+                      final res = await _clienteRepository.changePassword(
+                        currentPassword: currentPassCtrl.text,
+                        newPassword: newPassCtrl.text,
+                        newPasswordConfirmation: confirmPassCtrl.text,
+                      );
+                      isChangingPassword.value = false;
+
+                      if (res['success'] == true) {
+                        Get.back();
+                        Get.snackbar(
+                          'Contraseña actualizada',
+                          res['message']?.toString() ??
+                              'Tu contraseña se cambió con éxito.',
+                          snackPosition: SnackPosition.BOTTOM,
+                          backgroundColor: Colors.green.shade700,
+                          colorText: Colors.white,
+                        );
+                      } else {
+                        Get.snackbar(
+                          'Error',
+                          _extractErrorMessage(
+                              res, 'No se pudo cambiar la contraseña.'),
+                          snackPosition: SnackPosition.BOTTOM,
+                          backgroundColor: Colors.red.shade600,
+                          colorText: Colors.white,
+                        );
+                      }
+                    },
+              child: isChangingPassword.value
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Text('Actualizar'),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    currentPassCtrl.dispose();
+    newPassCtrl.dispose();
+    confirmPassCtrl.dispose();
+  }
+
+  Future<void> logout() async {
+    await _authRepository.logout();
+    Get.offAllNamed(AppRoutes.login);
+  }
+}
