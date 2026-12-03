@@ -1,3 +1,5 @@
+import '../../utils/env.dart';
+
 class UserModel {
   final int id;
   final String nombres;
@@ -28,7 +30,7 @@ class UserModel {
       apellidos: json['apellidos'] ?? '',
       email: json['email'] ?? '',
       telefono: json['telefono'] ?? '',
-      foto: json['foto'],
+      foto: Env.resolveImageUrl(json['foto']?.toString()),
       rolId: json['rol_id'] != null ? int.tryParse(json['rol_id'].toString()) : null,
       createdAt: json['created_at']?.toString(),
     );

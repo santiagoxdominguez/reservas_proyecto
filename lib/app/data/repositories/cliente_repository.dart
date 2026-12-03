@@ -11,7 +11,7 @@ class ClienteRepository {
   ClienteRepository(this._clienteProvider, this._storageService);
 
   /// GET /api/my-reservations
-  Future<List<ConsultorReservationModel>> getMyReservations({
+  Future getMyReservations({
     String? status,
   }) async {
     final token = await _storageService.getToken();
@@ -30,7 +30,7 @@ class ClienteRepository {
 
       return rawList
           .map((item) => ConsultorReservationModel.fromJson(
-                Map<String, dynamic>.from(item as Map),
+                Map.from(item as Map),
               ))
           .toList();
     }
@@ -54,12 +54,12 @@ class ClienteRepository {
     );
 
     return raw is Map
-        ? Map<String, dynamic>.from(raw)
+        ? Map.from(raw)
         : {'success': false, 'message': 'Error al cancelar la reserva'};
   }
 
   /// GET /api/my-payments
-  Future<List<PagoModel>> getMyPayments() async {
+  Future getMyPayments() async {
     final token = await _storageService.getToken();
     if (token == null || token.isEmpty) return [];
 
@@ -72,7 +72,7 @@ class ClienteRepository {
 
       return rawList
           .map((item) => PagoModel.fromJson(
-                Map<String, dynamic>.from(item as Map),
+                Map.from(item as Map),
               ))
           .toList();
     }
@@ -80,13 +80,13 @@ class ClienteRepository {
   }
 
   /// GET /api/my-profile
-  Future<UserModel?> getMyProfile() async {
+  Future getMyProfile() async {
     final token = await _storageService.getToken();
     if (token == null || token.isEmpty) return null;
 
     final raw = await _clienteProvider.getMyProfile(token: token);
     if (raw is Map && raw['success'] == true && raw['data'] is Map) {
-      return UserModel.fromJson(Map<String, dynamic>.from(raw['data']));
+      return UserModel.fromJson(Map.from(raw['data']));
     }
     return null;
   }
@@ -112,8 +112,25 @@ class ClienteRepository {
     );
 
     return raw is Map
-        ? Map<String, dynamic>.from(raw)
+        ? Map.from(raw)
         : {'success': false, 'message': 'Error al actualizar el perfil'};
+  }
+
+  /// POST /api/my-profile/photo
+  Future uploadProfilePhoto(String filePath) async {
+    final token = await _storageService.getToken();
+    if (token == null || token.isEmpty) {
+      return {'success': false, 'message': 'Sesión no válida'};
+    }
+
+    final raw = await _clienteProvider.uploadProfilePhoto(
+      token: token,
+      filePath: filePath,
+    );
+
+    return raw is Map
+        ? Map.from(raw)
+        : {'success': false, 'message': 'Error al subir la imagen'};
   }
 
   /// PUT /api/change-password
@@ -135,7 +152,7 @@ class ClienteRepository {
     );
 
     return raw is Map
-        ? Map<String, dynamic>.from(raw)
+        ? Map.from(raw)
         : {'success': false, 'message': 'Error al cambiar la contraseña'};
   }
 }

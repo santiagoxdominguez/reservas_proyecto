@@ -1,3 +1,5 @@
+import '../../utils/env.dart';
+
 class ConsultorModel {
   final int id;
   final String nombres;
@@ -28,7 +30,7 @@ class ConsultorModel {
       apellidos: json['apellidos'] ?? '',
       email: json['email'] ?? '',
       telefono: json['telefono'] ?? '',
-      foto: json['foto'],
+      foto: Env.resolveImageUrl(json['foto']?.toString()),
       totalReservationsConfirmed: json['total_reservations_confirmed'] != null
           ? int.tryParse(json['total_reservations_confirmed'].toString())
           : null,

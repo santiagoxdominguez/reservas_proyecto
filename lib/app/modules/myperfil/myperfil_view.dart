@@ -27,6 +27,7 @@ class MyPerfilView extends GetView<MyPerfilController> {
         final initials = (u != null && u.nombres.isNotEmpty)
             ? u.nombres[0].toUpperCase()
             : 'U';
+        final hasPhoto = u?.foto != null && u!.foto!.startsWith('http');
 
         return RefreshIndicator(
           onRefresh: controller.fetchProfile,
@@ -36,7 +37,7 @@ class MyPerfilView extends GetView<MyPerfilController> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Cabecera con avatar y correo
+                // Cabecera con avatar editable y correo
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
@@ -45,17 +46,58 @@ class MyPerfilView extends GetView<MyPerfilController> {
                   ),
                   child: Column(
                     children: [
-                      CircleAvatar(
-                        radius: 36,
-                        backgroundColor: Colors.indigo,
-                        child: Text(
-                          initials,
-                          style: const TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                      Stack(
+                        alignment: Alignment.bottomRight,
+                        children: [
+                          CircleAvatar(
+                            radius: 42,
+                            backgroundColor: Colors.indigo,
+                            backgroundImage:
+                                hasPhoto ? NetworkImage(u.foto!) : null,
+                            child: !hasPhoto
+                                ? Text(
+                                    initials,
+                                    style: const TextStyle(
+                                      fontSize: 30,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : null,
                           ),
-                        ),
+                          InkWell(
+                            onTap: controller.isUploadingPhoto.value
+                                ? null
+                                : controller.pickAndUploadPhoto,
+                            borderRadius: BorderRadius.circular(20),
+                            child: Container(
+                              padding: const EdgeInsets.all(7),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.16),
+                                    blurRadius: 4,
+                                  ),
+                                ],
+                              ),
+                              child: controller.isUploadingPhoto.value
+                                  ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Icon(
+                                      Icons.camera_alt,
+                                      size: 18,
+                                      color: Colors.indigo,
+                                    ),
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 12),
                       Text(

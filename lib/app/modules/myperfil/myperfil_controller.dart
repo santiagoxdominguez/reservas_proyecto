@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../data/models/user_model.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/cliente_repository.dart';
@@ -14,6 +15,7 @@ class MyPerfilController extends GetxController {
   final user = Rxn<UserModel>();
   final isLoading = true.obs;
   final isSavingProfile = false.obs;
+  final isUploadingPhoto = false.obs;
   final isChangingPassword = false.obs;
 
   final profileFormKey = GlobalKey<FormState>();
@@ -37,7 +39,7 @@ class MyPerfilController extends GetxController {
     super.onClose();
   }
 
-  Future<void> fetchProfile() async {
+  Future fetchProfile() async {
     isLoading.value = true;
     final data = await _clienteRepository.getMyProfile();
     if (data != null) {
@@ -63,8 +65,45 @@ class MyPerfilController extends GetxController {
     return res['message']?.toString() ?? fallback;
   }
 
+  /// Seleccionar foto de galería y subirla a POST /api/my-profile/photo
+  Future pickAndUploadPhoto() async {
+    final picker = ImagePicker();
+    final picked = await picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 80,
+      maxWidth: 800,
+    );
+
+    if (picked == null) return;
+
+    isUploadingPhoto.value = true;
+    final res = await _clienteRepository.uploadProfilePhoto(picked.path);
+    isUploadingPhoto.value = false;
+
+    if (res is Map && res['success'] == true) {
+      await fetchProfile();
+      Get.snackbar(
+        'Foto actualizada',
+        res['message']?.toString() ?? 'Tu foto de perfil se guardó correctamente.',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: Colors.green.shade700,
+        colorText: Colors.white,
+      );
+    } else {
+      Get.snackbar(
+        'Error al subir foto',
+        res is Map
+            ? _extractErrorMessage(res, 'No se pudo subir la imagen.')
+            : 'No se pudo subir la imagen.',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: Colors.red.shade600,
+        colorText: Colors.white,
+      );
+    }
+  }
+
   /// PUT /api/my-profile
-  Future<void> saveProfile() async {
+  Future saveProfile() async {
     if (!(profileFormKey.currentState?.validate() ?? false)) return;
 
     isSavingProfile.value = true;
@@ -76,7 +115,7 @@ class MyPerfilController extends GetxController {
     );
     isSavingProfile.value = false;
 
-    if (res['success'] == true) {
+    if (res is Map && res['success'] == true) {
       await fetchProfile();
       Get.snackbar(
         'Perfil actualizado',
@@ -88,7 +127,9 @@ class MyPerfilController extends GetxController {
     } else {
       Get.snackbar(
         'Error al actualizar',
-        _extractErrorMessage(res, 'No se pudo actualizar el perfil.'),
+        res is Map
+            ? _extractErrorMessage(res, 'No se pudo actualizar el perfil.')
+            : 'No se pudo actualizar el perfil.',
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: Colors.red.shade600,
         colorText: Colors.white,
@@ -97,7 +138,7 @@ class MyPerfilController extends GetxController {
   }
 
   /// Diálogo para PUT /api/change-password
-  Future<void> openChangePasswordDialog() async {
+  Future openChangePasswordDialog() async {
     final formKey = GlobalKey<FormState>();
     final currentPassCtrl = TextEditingController();
     final newPassCtrl = TextEditingController();
@@ -208,7 +249,7 @@ class MyPerfilController extends GetxController {
                       );
                       isChangingPassword.value = false;
 
-                      if (res['success'] == true) {
+                      if (res is Map && res['success'] == true) {
                         Get.back();
                         Get.snackbar(
                           'Contraseña actualizada',
@@ -221,8 +262,10 @@ class MyPerfilController extends GetxController {
                       } else {
                         Get.snackbar(
                           'Error',
-                          _extractErrorMessage(
-                              res, 'No se pudo cambiar la contraseña.'),
+                          res is Map
+                              ? _extractErrorMessage(
+                                  res, 'No se pudo cambiar la contraseña.')
+                              : 'No se pudo cambiar la contraseña.',
                           snackPosition: SnackPosition.BOTTOM,
                           backgroundColor: Colors.red.shade600,
                           colorText: Colors.white,
@@ -250,7 +293,7 @@ class MyPerfilController extends GetxController {
     confirmPassCtrl.dispose();
   }
 
-  Future<void> logout() async {
+  Future logout() async {
     await _authRepository.logout();
     Get.offAllNamed(AppRoutes.login);
   }

@@ -140,6 +140,33 @@ class ClienteProvider {
     }
   }
 
+  /// POST /api/my-profile/photo (multipart/form-data)
+  Future<dynamic> uploadProfilePhoto({
+    required String token,
+    required String filePath,
+  }) async {
+    try {
+      final uri = Uri.parse('${Env.baseUrl}/my-profile/photo');
+      final request = http.MultipartRequest('POST', uri)
+        ..headers['Accept'] = 'application/json'
+        ..headers['Authorization'] = 'Bearer $token'
+        ..files.add(await http.MultipartFile.fromPath('foto', filePath));
+
+      final streamed = await request.send();
+      final response = await http.Response.fromStream(streamed);
+      final decoded = jsonDecode(response.body);
+
+      return decoded is Map<String, dynamic>
+          ? decoded
+          : {'success': false, 'message': 'Respuesta inesperada del servidor'};
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error de conexión al subir la foto: $e',
+      };
+    }
+  }
+
   /// PUT /api/change-password
   Future<dynamic> changePassword({
     required String token,
