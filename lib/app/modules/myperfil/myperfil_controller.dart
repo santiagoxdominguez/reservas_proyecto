@@ -84,7 +84,8 @@ class MyPerfilController extends GetxController {
       await fetchProfile();
       Get.snackbar(
         'Foto actualizada',
-        res['message']?.toString() ?? 'Tu foto de perfil se guardó correctamente.',
+        res['message']?.toString() ??
+            'Tu foto de perfil se guardó correctamente.',
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: Colors.green.shade700,
         colorText: Colors.white,
@@ -227,7 +228,10 @@ class MyPerfilController extends GetxController {
         ),
         actions: [
           TextButton(
-            onPressed: () => Get.back(),
+            onPressed: () {
+              FocusManager.instance.primaryFocus?.unfocus();
+              Get.back();
+            },
             child: const Text('Cancelar'),
           ),
           Obx(
@@ -241,6 +245,7 @@ class MyPerfilController extends GetxController {
                   : () async {
                       if (!(formKey.currentState?.validate() ?? false)) return;
 
+                      FocusManager.instance.primaryFocus?.unfocus();
                       isChangingPassword.value = true;
                       final res = await _clienteRepository.changePassword(
                         currentPassword: currentPassCtrl.text,
@@ -288,6 +293,7 @@ class MyPerfilController extends GetxController {
       ),
     );
 
+    await Future.delayed(const Duration(milliseconds: 350));
     currentPassCtrl.dispose();
     newPassCtrl.dispose();
     confirmPassCtrl.dispose();

@@ -25,8 +25,9 @@ class ConsultorRepository {
       search: search,
     );
 
-    if (raw is Map<String, dynamic> && raw['success'] == true) {
-      return PaginatedConsultorResponseModel.fromJson(raw);
+    if (raw is Map && raw['success'] == true) {
+      return PaginatedConsultorResponseModel.fromJson(
+          Map<String, dynamic>.from(raw));
     }
     return null;
   }
@@ -41,10 +42,8 @@ class ConsultorRepository {
       consultantId: consultantId,
     );
 
-    if (raw is Map<String, dynamic> &&
-        raw['success'] == true &&
-        raw['data'] is Map<String, dynamic>) {
-      return ConsultorModel.fromJson(raw['data']);
+    if (raw is Map && raw['success'] == true && raw['data'] is Map) {
+      return ConsultorModel.fromJson(Map<String, dynamic>.from(raw['data']));
     }
     return null;
   }
@@ -63,10 +62,9 @@ class ConsultorRepository {
       date: date,
     );
 
-    if (raw is Map<String, dynamic> &&
-        raw['success'] == true &&
-        raw['data'] is Map<String, dynamic>) {
-      return ConsultorCalendarModel.fromJson(raw['data']);
+    if (raw is Map && raw['success'] == true && raw['data'] is Map) {
+      return ConsultorCalendarModel.fromJson(
+          Map<String, dynamic>.from(raw['data']));
     }
     return null;
   }
@@ -83,19 +81,34 @@ class ConsultorRepository {
       status: status,
     );
 
-    if (raw is Map<String, dynamic> && raw['success'] == true) {
+    if (raw is Map && raw['success'] == true) {
       final data = raw['data'];
       final rawList = data is List
           ? data
-          : (data is Map<String, dynamic> && data['data'] is List
-              ? data['data'] as List
-              : []);
+          : (data is Map && data['data'] is List ? data['data'] as List : []);
 
       return rawList
-          .map((item) =>
-              ConsultorReservationModel.fromJson(item as Map<String, dynamic>))
+          .map((item) => ConsultorReservationModel.fromJson(
+              Map<String, dynamic>.from(item as Map)))
           .toList();
     }
     return [];
+  }
+
+  /// Obtiene la agenda del consultor autenticado en una fecha YYYY-MM-DD
+  Future<ConsultorCalendarModel?> getMyCalendar({required String date}) async {
+    final token = await _storageService.getToken();
+    if (token == null || token.isEmpty) return null;
+
+    final raw = await _consultorProvider.getMyCalendar(
+      token: token,
+      date: date,
+    );
+
+    if (raw is Map && raw['success'] == true && raw['data'] is Map) {
+      return ConsultorCalendarModel.fromJson(
+          Map<String, dynamic>.from(raw['data']));
+    }
+    return null;
   }
 }

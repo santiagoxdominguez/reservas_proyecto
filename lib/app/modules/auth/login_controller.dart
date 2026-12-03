@@ -18,7 +18,7 @@ class LoginController extends GetxController {
     obscurePassword.value = !obscurePassword.value;
   }
 
-  Future<void> login() async {
+  Future login() async {
     if (!formKey.currentState!.validate()) return;
 
     isLoading.value = true;
@@ -31,14 +31,24 @@ class LoginController extends GetxController {
     if (response.success) {
       Get.snackbar(
         'Bienvenido',
-        response.message.isNotEmpty ? response.message : 'Inicio de sesión exitoso',
+        response.message.isNotEmpty
+            ? response.message
+            : 'Inicio de sesión exitoso',
         snackPosition: SnackPosition.BOTTOM,
       );
-      Get.offAllNamed(AppRoutes.home);
+
+      final rolId = response.data?.user.rolId;
+      if (rolId == 2) {
+        Get.offAllNamed(AppRoutes.consultantHome);
+      } else {
+        Get.offAllNamed(AppRoutes.home);
+      }
     } else {
       Get.snackbar(
         'Error de acceso',
-        response.message.isNotEmpty ? response.message : 'Credenciales incorrectas',
+        response.message.isNotEmpty
+            ? response.message
+            : 'Credenciales incorrectas',
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: Colors.red.shade600,
         colorText: Colors.white,

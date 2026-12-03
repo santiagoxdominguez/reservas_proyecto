@@ -15,7 +15,7 @@ class ConsultorProvider {
   }
 
   /// GET /api/consultants?page=1&search=...
-  Future<dynamic> getConsultants({
+  Future getConsultants({
     required String token,
     int page = 1,
     String? search,
@@ -47,7 +47,7 @@ class ConsultorProvider {
   }
 
   /// GET /api/consultants/{id}
-  Future<dynamic> getConsultantById({
+  Future getConsultantById({
     required String token,
     required int consultantId,
   }) async {
@@ -70,7 +70,7 @@ class ConsultorProvider {
   }
 
   /// GET /api/consultants/{id}/calendar?date=YYYY-MM-DD
-  Future<dynamic> getConsultantCalendar({
+  Future getConsultantCalendar({
     required String token,
     required int consultantId,
     required String date,
@@ -97,7 +97,7 @@ class ConsultorProvider {
   }
 
   /// GET /api/consultant/reservations (para el panel del consultor)
-  Future<dynamic> getConsultantReservations({
+  Future getConsultantReservations({
     required String token,
     String? status,
   }) async {
@@ -121,6 +121,32 @@ class ConsultorProvider {
       return {
         'success': false,
         'message': 'Error de conexión al obtener reservas del consultor: $e',
+      };
+    }
+  }
+
+  /// GET /api/consultant/calendar?date=YYYY-MM-DD (agenda del consultor logueado)
+  Future getMyCalendar({
+    required String token,
+    required String date,
+  }) async {
+    try {
+      final uri = Uri.parse('${Env.baseUrl}/consultant/calendar')
+          .replace(queryParameters: {'date': date});
+
+      final response = await http.get(
+        uri,
+        headers: _headers(token: token),
+      );
+
+      final decoded = jsonDecode(response.body);
+      return decoded is Map<String, dynamic>
+          ? decoded
+          : {'success': false, 'message': 'Respuesta inesperada del servidor'};
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error de conexión al obtener tu agenda: $e',
       };
     }
   }

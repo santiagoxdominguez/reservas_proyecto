@@ -1,6 +1,8 @@
 import 'package:get/get.dart';
 import '../modules/auth/login_binding.dart';
 import '../modules/auth/login_view.dart';
+import '../modules/consultant_home/consultant_home_binding.dart';
+import '../modules/consultant_home/consultant_home_view.dart';
 import '../modules/home/home_binding.dart';
 import '../modules/home/home_view.dart';
 import '../modules/register/register_binding.dart';
@@ -27,6 +29,11 @@ class AppPages {
       name: AppRoutes.home,
       page: () => const HomeView(),
       binding: HomeBinding(),
+    ),
+    GetPage(
+      name: AppRoutes.consultantHome,
+      page: () => const ConsultantHomeView(),
+      binding: ConsultantHomeBinding(),
     ),
     GetPage(
       name: AppRoutes.reservation,
